@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { operatorTypedRecently, submitPaneText } from "../bin/codex-autodrain-poller.ts";
+import { operatorTypedRecently, paneTextIsIdle, submitPaneText } from "../bin/codex-autodrain-poller.ts";
 
 for (const [name, capture] of [
   ["failed final capture", { ok: false, out: "" }],
@@ -21,14 +21,22 @@ for (const [name, capture] of [
   });
 }
 
-test("a verified idle pane still receives one wake and Enter", () => {
+test.each([
+  ["an empty capture", "› "],
+  ["old busy output above the live status area", [
+    "Working (esc to interrupt)",
+    ...Array<string>(16).fill("Earlier transcript output"),
+    "› ",
+  ].join("\n")],
+])("an idle composer after %s receives one wake and Enter", (_name, idleCapture) => {
   const writes: string[] = [];
   let captures = 0;
   const text = "[peer-mail] Process the attached peer messages.";
+  expect(paneTextIsIdle(idleCapture)).toBe(true);
   expect(submitPaneText("%1", text, "codex", {
     command: (args) => {
       if (args.includes("capture-pane")) {
-        return { ok: true, out: captures++ === 0 ? "› " : `› ${text}\n\nWorking (esc to interrupt)\n› ` };
+        return { ok: true, out: captures++ === 0 ? idleCapture : `› ${text}\n\nWorking (esc to interrupt)\n› ` };
       }
       if (args.includes("list-clients")) return { ok: true, out: "1000\t%1\n" };   // last key 1000 s before now
       writes.push("Enter");
