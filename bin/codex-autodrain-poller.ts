@@ -835,6 +835,13 @@ function stripAnsi(s: string): string {
   return s.replace(/\x1b\[[0-9;]*m/g, "");
 }
 
+function hasBusyStatus(plainCapture: string, profile: IdleProfile): boolean {
+  // Spinner, composer and footer rows can indicate live work. Older transcript
+  // output can contain the same text after the pane has returned to idle.
+  const statusArea = plainCapture.split("\n").filter((line) => line.trim() !== "").slice(-BUSY_TAIL_LINES).join("\n");
+  return profile.busy.some((pattern) => pattern.test(statusArea));
+}
+
 /**
  * Pure idle/empty-input decision over a `tmux capture-pane -e` output (ANSI
  * intact). Exported for unit testing without a live tmux. Returns true only when
@@ -843,11 +850,7 @@ function stripAnsi(s: string): string {
  */
 export function paneTextIsIdle(captureWithAnsi: string, profile: IdleProfile = PROFILES.codex!): boolean {
   const plain = stripAnsi(captureWithAnsi);
-  // Busy markers live in the live status area at the bottom (spinner row, composer,
-  // footer, approval prompt). Matching the whole capture let transcript prose such
-  // as "Running the full protocol" false-busy an idle lane forever.
-  const busyRegion = plain.split("\n").filter((l) => l.trim() !== "").slice(-BUSY_TAIL_LINES).join("\n");
-  if (profile.busy.some((re) => re.test(busyRegion))) return false; // mid-turn
+  if (hasBusyStatus(plain, profile)) return false;             // mid-turn
   if (!profile.prompt.test(plain)) return false;               // no idle prompt visible
 
   // Last line whose stripped form starts with this client's prompt glyph.
@@ -1546,11 +1549,13 @@ export function submitPaneText(paneId: string, text: string, clientType: string,
   const before = command(["tmux", "capture-pane", "-p", "-e", "-t", paneId]);
   if (!before.ok) return false;
   const profile = profileFor(clientType);
-  if (profile.busy.some((pattern) => pattern.test(stripAnsi(before.out)))) return false;
   const alreadyHeld = composerStillHolds(before.out, probe);
   // Ownership/idle discovery preceded budget persistence. Revalidate the
   // newest capture before writing: the operator or a hook may have acted.
-  if (!alreadyHeld && !paneTextIsIdle(before.out, profile)) return false;
+  const safeToSubmit = alreadyHeld
+    ? !hasBusyStatus(stripAnsi(before.out), profile)
+    : paneTextIsIdle(before.out, profile);
+  if (!safeToSubmit) return false;
   // Never type into a pane an operator is typing in; a later tick retries.
   if (operatorActive(command, paneId, nowSec())) {
     log(`wake deferred for ${paneId}: operator input within ${OPERATOR_QUIET_S}s`);
