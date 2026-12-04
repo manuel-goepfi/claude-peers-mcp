@@ -20,18 +20,21 @@ describe("Codex shared-app-server relay observation", () => {
   test("account labels retain descriptive names and do not accumulate", () => {
     expect(accountPrefixedTitle("A", "Inspect tmux lanes")).toBe("[A] Inspect tmux lanes");
     expect(accountPrefixedTitle("B", "[B] Existing title")).toBeNull();
-    expect(accountPrefixedTitle("C", "[A] [B] Saved title")).toBe("[C] Saved title");
+    expect(accountPrefixedTitle("A", "[A] [B] Saved title")).toBe("[A] Saved title");
+    expect(accountPrefixedTitle("B", "[C] Legacy title")).toBe("[B] Legacy title");
     expect(accountPrefixedTitle(undefined, "Unknown account")).toBeNull();
-    expect(accountPrefixedTitle("C", null)).toBeNull();
-    expect(accountPrefixedTitle("C", "")).toBeNull();
+    expect(accountPrefixedTitle("C", "Retired account")).toBeNull();
+    expect(accountPrefixedTitle("B", null)).toBeNull();
+    expect(accountPrefixedTitle("B", "")).toBeNull();
   });
 
   test("account labels ignore other tasks, helpers, and unrelated notifications", () => {
     const message = { method: "thread/name/updated", params: { threadId: THREAD, threadName: "UI title" } };
-    expect(accountTitleUpdate(message, THREAD, "C")).toEqual({ threadId: THREAD, name: "[C] UI title" });
-    expect(accountTitleUpdate(message, "other-task", "C")).toBeNull();
-    expect(accountTitleUpdate(message, null, "C")).toBeNull();
-    expect(accountTitleUpdate({ ...message, method: "thread/started" }, THREAD, "C")).toBeNull();
+    expect(accountTitleUpdate(message, THREAD, "B")).toEqual({ threadId: THREAD, name: "[B] UI title" });
+    expect(accountTitleUpdate(message, THREAD, "C")).toBeNull();
+    expect(accountTitleUpdate(message, "other-task", "B")).toBeNull();
+    expect(accountTitleUpdate(message, null, "B")).toBeNull();
+    expect(accountTitleUpdate({ ...message, method: "thread/started" }, THREAD, "B")).toBeNull();
   });
   test("the production Node runtime forwards a Unix-domain WebSocket", async () => {
     const root = mkdtempSync(join(tmpdir(), "claude-peers-relay-ws-"));

@@ -112,7 +112,7 @@ export function canonicalSocket(path: string): string {
   try { return realpathSync(path); } catch { return path; }
 }
 
-const ACCOUNT_HOMES = [".codex", ".codex-b", ".codex-b-remote", ".codex-c", ".codex-c-remote"];
+const ACCOUNT_HOMES = [".codex", ".codex-b", ".codex-b-remote"];
 
 /**
  * App-server sockets this host knows about, for the absence proof:

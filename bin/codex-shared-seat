@@ -87,7 +87,6 @@ if [[ "$UPSTREAM_SOCKET" == "$CODEX_STATE_HOME/app-server-control/app-server-con
   case "$CODEX_STATE_HOME" in
     "$HOME/.codex") ACCOUNT_SLOT=A ;;
     "$HOME/.codex-b"|"$HOME/.codex-b-remote") ACCOUNT_SLOT=B ;;
-    "$HOME/.codex-c"|"$HOME/.codex-c-remote") ACCOUNT_SLOT=C ;;
   esac
 fi
 node --experimental-strip-types "$RELAY" \

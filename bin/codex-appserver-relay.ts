@@ -71,8 +71,9 @@ export function taskAwareTitle(name: unknown, cwd: string): unknown {
   return taskFileTitle(cwd) ?? name;
 }
 
+// Account C is retired: only A and B label titles; a legacy "[C]" prefix is still stripped.
 export function accountPrefixedTitle(slot: string | undefined, name: unknown): string | null {
-  if (!slot || !/^[ABC]$/.test(slot) || typeof name !== "string" || !name.trim()) return null;
+  if (!slot || !/^[AB]$/.test(slot) || typeof name !== "string" || !name.trim()) return null;
   const title = `[${slot}] ${name.replace(/^(?:\[[ABC]\]\s*)+/, "").trim()}`;
   return title === name ? null : title;
 }
@@ -164,7 +165,7 @@ function parseOptions(args: string[]): RelayOptions {
     throw new Error("invalid --broker-port");
   }
   const accountSlot = values.get("--account-slot") || undefined;
-  if (accountSlot && !/^[ABC]$/.test(accountSlot)) throw new Error("invalid --account-slot");
+  if (accountSlot && !/^[AB]$/.test(accountSlot)) throw new Error("invalid --account-slot");
   return { paneId, socketPath, upstreamSocketPath, readyPath, brokerPort, accountSlot };
 }
 
